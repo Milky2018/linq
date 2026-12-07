@@ -1,14 +1,23 @@
 ///|
 /// A sequence query that creates an independent iterator for each traversal.
-struct Query[T] {
-  make_iter : () -> Iter[T]
-  known_count : (() -> Int32)?
+enum Query[T] {
+  Source(() -> Iter[T], known_count~ : (() -> Int32)?)
+  Ordered(() -> Iter[T], first~ : () -> T?, known_count~ : (() -> Int32)?)
+  Appended(Query[T], @vector.Vector[T])
+}
+
+///|
+fn[T] Query::count_provider(self : Query[T]) -> (() -> Int32)? {
+  match self {
+    Source(_, known_count~) | Ordered(_, known_count~, ..) => known_count
+    Appended(_, _) => None
+  }
 }
 
 ///|
 /// Creates a query over the array. Each traversal reads the current elements.
 pub fn[T] from_array(source : Array[T]) -> Query[T] {
-  { make_iter: () => source.iter(), known_count: Some(() => source.length()), }
+  Source(() => source.iter(), known_count=Some(() => source.length()))
 }
 
 ///|
@@ -20,10 +29,7 @@ pub fn[T] Query::where_(self : Query[T], predicate : (T) -> Bool) -> Query[T] {
 ///|
 /// Applies `project` to each element on demand.
 pub fn[T, U] Query::select(self : Query[T], project : (T) -> U) -> Query[U] {
-  {
-    make_iter: () => select(self.iter(), project),
-    known_count: self.known_count,
-  }
+  Source(() => select(self.iter(), project), known_count=self.count_provider())
 }
 
 ///|
@@ -32,16 +38,20 @@ pub fn[T, K : Compare] Query::order_by(
   self : Query[T],
   key : (T) -> K,
 ) -> Query[T] {
-  {
-    make_iter: () => order_by(self.iter(), key),
-    known_count: self.known_count,
-  }
+  Ordered(
+    () => order_by(self.iter(), key),
+    first=() => least_by(self.iter(), key, (a, b) => a.compare(b) < 0),
+    known_count=self.count_provider(),
+  )
 }
 
 ///|
 /// Starts a fresh traversal. Each ordering step buffers its input here.
 pub fn[T] Query::iter(self : Query[T]) -> Iter[T] {
-  (self.make_iter)()
+  match self {
+    Source(open, ..) | Ordered(open, ..) => open()
+    Appended(base, suffix) => base.iter().concat(suffix.iter())
+  }
 }
 
 ///|

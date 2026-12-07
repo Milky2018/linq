@@ -40,7 +40,11 @@ pub fn[T, K : Hash + Eq] Query::intersect_by(
 ) -> Query[T] {
   from_iter(() => {
     let remaining = keys.to_hash_set()
-    self.iter().filter(item => remaining.remove_and_check(key(item)))
+    guard !remaining.is_empty() else { return Iter::empty() }
+    let matches = self
+      .iter()
+      .filter(item => remaining.remove_and_check(key(item)))
+    Iter(() => if remaining.is_empty() { None } else { matches.next() })
   })
 }
 

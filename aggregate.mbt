@@ -1,7 +1,7 @@
 ///|
 /// Returns an exact count when available without opening the query.
 pub fn[T] Query::try_get_count(self : Query[T]) -> Int32? {
-  self.known_count.map(get => get())
+  self.count_provider().map(get => get())
 }
 
 ///|
@@ -71,13 +71,21 @@ pub fn[T : Compare] Query::max(self : Query[T]) -> T? {
 ///|
 /// Returns the first item with the smallest key.
 pub fn[T, K : Compare] Query::min_by(self : Query[T], key : (T) -> K) -> T? {
-  let source = self.iter()
+  least_by(self.iter(), key, (a, b) => a < b)
+}
+
+///|
+fn[T, K] least_by(
+  source : Iter[T],
+  key : (T) -> K,
+  less : (K, K) -> Bool,
+) -> T? {
   guard source.next() is Some(first) else { return None }
   let mut best = first
   let mut best_key = key(first)
   for item in source {
     let candidate = key(item)
-    if candidate < best_key {
+    if less(candidate, best_key) {
       best = item
       best_key = candidate
     }

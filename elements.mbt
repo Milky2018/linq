@@ -7,7 +7,10 @@ pub suberror QueryError {
 
 ///|
 pub fn[T] Query::first(self : Query[T]) -> T? {
-  self.iter().next()
+  match self {
+    Ordered(_, first~, ..) => first()
+    _ => self.iter().next()
+  }
 }
 
 ///|

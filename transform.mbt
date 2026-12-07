@@ -28,7 +28,10 @@ pub fn[T] Query::concat(self : Query[T], other : Query[T]) -> Query[T] {
 
 ///|
 pub fn[T] Query::append(self : Query[T], value : T) -> Query[T] {
-  from_iter(() => self.iter().concat(Iter::singleton(value)))
+  match self {
+    Appended(base, suffix) => Appended(base, suffix.push(value))
+    _ => Appended(self, @vector.Vector::singleton(value))
+  }
 }
 
 ///|
@@ -38,12 +41,19 @@ pub fn[T] Query::prepend(self : Query[T], value : T) -> Query[T] {
 
 ///|
 pub fn[T, U] Query::zip(self : Query[T], other : Query[U]) -> Query[(T, U)] {
-  from_iter(() => self.iter().zip(other.iter()))
+  from_iter(() => {
+    let right = @lazy.Lazy(() => other.iter())
+    let deferred = Iter(
+      () => right.force().next(),
+      size_hint?=other.try_get_count(),
+    )
+    self.iter().zip(deferred)
+  })
 }
 
 ///|
 pub fn[T] Query::reverse(self : Query[T]) -> Query[T] {
-  from_iter(() => self.to_array().rev_iter())
+  Source(() => self.to_array().rev_iter(), known_count=self.count_provider())
 }
 
 ///|

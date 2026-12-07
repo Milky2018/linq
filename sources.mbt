@@ -1,22 +1,19 @@
 ///|
 /// Builds a reusable query. The factory must return a fresh iterator on each call.
 pub fn[T] from_iter(make_iter : () -> Iter[T]) -> Query[T] {
-  { make_iter, known_count: None, }
+  Source(make_iter, known_count=None)
 }
 
 ///|
 pub fn[T] empty() -> Query[T] {
-  { make_iter: Iter::empty, known_count: Some(() => 0), }
+  Source(Iter::empty, known_count=Some(() => 0))
 }
 
 ///|
 /// Repeats a value a nonnegative number of times.
 pub fn[T] repeat(value : T, count : Int32) -> Query[T] {
   guard count >= 0 else { abort("repeat: negative count") }
-  {
-    make_iter: () => Iter::repeat(value).take(count),
-    known_count: Some(() => count),
-  }
+  Source(() => Iter::repeat(value).take(count), known_count=Some(() => count))
 }
 
 ///|
@@ -26,10 +23,7 @@ pub fn range(start : Int32, count : Int32) -> Query[Int32] {
     abort("range: invalid count or endpoint")
   }
   let values = infinite_sequence(start, 1)
-  {
-    make_iter: () => values.iter().take(count),
-    known_count: Some(() => count),
-  }
+  Source(() => values.iter().take(count), known_count=Some(() => count))
 }
 
 ///|
