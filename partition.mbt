@@ -3,13 +3,22 @@ pub fn[T] Query::take(self : Query[T], count : Int32) -> Query[T] {
   if count <= 0 {
     empty()
   } else {
-    from_iter(() => self.iter().take(count))
+    Source(
+      () => self.iter().take(count),
+      known_count=self.count_provider().map(get => () => get().min(count)),
+    )
   }
 }
 
 ///|
 pub fn[T] Query::skip(self : Query[T], count : Int32) -> Query[T] {
-  from_iter(() => self.iter().drop(count))
+  if count <= 0 {
+    return self
+  }
+  Source(
+    () => self.iter().drop(count),
+    known_count=self.count_provider().map(get => () => (get() - count).max(0)),
+  )
 }
 
 ///|

@@ -31,24 +31,27 @@ Each call to `iter()` or `to_array()` starts a fresh traversal of the source
 array. Filtering and projection run on demand. Ordering reads its input at the
 start of each traversal and preserves input order for equal keys.
 
-To rank groups, count the items per key and sort by a tuple. Here the most
-frequent words come first, with alphabetical order breaking ties.
+To count words regardless of ASCII case, use the lowercase spelling for
+comparison. `count_by_with` keeps the first spelling alongside each count.
 
 ```mbt check
 ///|
 test "rank words by frequency" {
-  let ranked = @linq.from_array(["tea", "fig", "tea", "nut", "fig"])
-    .count_by(word => word)
-    .order_by(row => (@linq.descending(row.1), row.0))
+  let ranked = @linq.from_array(["Tea", "fig", "tea", "nut", "FIG"])
+    .count_by_with(word => word, by=word => word.to_lower())
+    .order_by(row => {
+      let (word, count) = row
+      (@linq.descending(count), word.to_lower())
+    })
     .take(2)
     .to_array()
-  assert_eq(ranked, [("fig", 2), ("tea", 2)])
+  assert_eq(ranked, [("fig", 2), ("Tea", 2)])
 }
 ```
 
 For an existing one-shot `Iter`, `where_`, `select`, and `order_by` are also
-available as pipeline functions. The standalone `order_by` consumes its
-iterator when called.
+available as pipeline functions. The standalone `order_by` reads and sorts its
+source when the first element is requested.
 
 ```mbt check
 ///|

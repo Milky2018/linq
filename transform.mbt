@@ -8,6 +8,18 @@ pub fn[T, U] Query::filter_map(
 }
 
 ///|
+/// Projects a pair with a separate parameter for each side.
+pub fn[A, B, R] Query::select_pair(
+  self : Query[(A, B)],
+  project : (A, B) -> R,
+) -> Query[R] {
+  self.select(pair => {
+    let (left, right) = pair
+    project(left, right)
+  })
+}
+
+///|
 /// Flattens the iterator produced for each item.
 pub fn[T, U] Query::select_many(
   self : Query[T],
@@ -23,7 +35,30 @@ pub fn[T] Query::index(self : Query[T]) -> Query[(Int32, T)] {
 
 ///|
 pub fn[T] Query::concat(self : Query[T], other : Query[T]) -> Query[T] {
-  from_iter(() => [self, other].iter().flat_map(query => query.iter()))
+  Concat(self, other)
+}
+
+///|
+fn[T] concat_iter(root : Query[T]) -> Iter[T] {
+  let pending = [root]
+  let parts : Iter[Iter[T]] = Iter(() => {
+    while pending.pop() is Some(part) {
+      match part {
+        Concat(left, right) => {
+          pending.push(right)
+          pending.push(left)
+        }
+        Appended(base, suffix) => {
+          pending.push(from_iter(() => suffix.iter()))
+          pending.push(base)
+        }
+        Source(open, ..) | Ordered(open, ..) => break Some(open())
+      }
+    } nobreak {
+      None
+    }
+  })
+  parts.flatten()
 }
 
 ///|

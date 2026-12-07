@@ -105,3 +105,70 @@ test "long append chains emit every suffix item in insertion order" {
   assert_true(q.sequence_equal(@linq.range(0, 10000)))
   assert_eq(q.take(2).to_array(), [0, 1])
 }
+
+///|
+test "deep concatenations retain order and open the tail on demand" {
+  let mut left : @linq.Query[Int32] = @linq.empty()
+  let mut right : @linq.Query[Int32] = @linq.empty()
+  for n in 0..<10000 {
+    left = left.concat(@linq.repeat(n, 1))
+    right = @linq.repeat(9999 - n, 1).concat(right)
+  }
+  let mut opened = 0
+  let tail = @linq.from_iter(() => {
+    opened += 1
+    right.iter()
+  })
+  let combined = left.concat(tail)
+  assert_eq(combined.first(), Some(0))
+  assert_true(combined.take(10000).sequence_equal(@linq.range(0, 10000)))
+  assert_eq(opened, 0)
+  assert_true(combined.skip(10000).sequence_equal(@linq.range(0, 10000)))
+  assert_eq(opened, 1)
+}
+
+///|
+test "empty left set operations skip the right input and recheck on traversal" {
+  let data : Array[Int32] = []
+  let left = @linq.from_array(data)
+  let mut opened = 0
+  let keys = @linq.from_iter(() => {
+    opened += 1
+    [1].iter()
+  })
+  let common = left.intersect(keys)
+  let difference = left.except(keys)
+  assert_eq(common.first(), None)
+  assert_eq(difference.first(), None)
+  assert_eq(opened, 0)
+  data.append([1, 2])
+  assert_eq(common.to_array(), [1])
+  assert_eq(difference.to_array(), [2])
+  assert_eq(opened, 2)
+}
+
+///|
+test "existence and page counts use the live source length" {
+  let data : Array[Int32] = []
+  let mut evaluated = 0
+  let ordered = @linq.from_array(data).order_by(x => {
+    evaluated += 1
+    x
+  })
+  let page = ordered.skip(1).take(2)
+  assert_false(ordered.any())
+  assert_eq(page.try_get_count(), Some(0))
+  data.append([3, 1])
+  assert_true(ordered.any())
+  assert_eq(page.count(), 1)
+  data.append([2, 0])
+  assert_eq(page.try_get_count(), Some(2))
+  assert_eq(ordered.skip(-1).count(), 4)
+  assert_eq(evaluated, 0)
+  assert_false(ordered.any(predicate=x => x < 0))
+  assert_eq(evaluated, 4)
+  assert_eq(page.to_array(), [1, 2])
+  let unknown = @linq.from_iter(() => data.iter()).take(2)
+  assert_eq(unknown.try_get_count(), None)
+  assert_true(unknown.any())
+}

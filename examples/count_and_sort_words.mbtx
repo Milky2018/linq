@@ -1,0 +1,47 @@
+----
+import {
+  "Milky2018/linq@0.2.1",
+  "moonbit-community/unicode-data@0.7.1" @unicode,
+}
+----
+
+///|
+fn count_and_sort_words(text : String) -> Array[(String, Int)] {
+  let words = re"[^ \t\r\n]+"
+  @linq.from_iter(() => words.find(text).map(m => m.content()))
+  .count_by_with(word => word, by=ordinal_key)
+  .order_by(row => {
+    let (word, count) = row
+    (@linq.descending(count), ordinal_key(word))
+  })
+  .select_pair((word, count) => (word.to_owned(), count))
+  .to_array()
+}
+
+///|
+// Compare folded Unicode code points in lexical order.
+#derive(Eq, Hash)
+struct OrdinalKey {
+  letters : ReadOnlyArray[Char]
+}
+
+///|
+impl Compare for OrdinalKey with fn compare(self, other) {
+  self.letters.lexical_compare(other.letters)
+}
+
+///|
+fn ordinal_key(word : StringView) -> OrdinalKey {
+  let letters = word.iter().map(c => match c {
+    'ı' | 'ſ' => c // .NET ordinal casing preserves dotless i and long s.
+    _ => @unicode.to_simple_uppercase(c)
+  })
+  { letters: ReadOnlyArray::from_iter(letters) }
+}
+
+///|
+fn main {
+  for (word, count) in count_and_sort_words("Tea\tapple TEA\r\nApple  pear") {
+    println("\{word} \{count}")
+  }
+}

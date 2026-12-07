@@ -8,16 +8,7 @@ pub fn[L, R, K : Hash + Eq] Query::group_join(
 ) -> Query[(L, ArrayView[R])] {
   from_iter(() => {
     let lookup = @lazy.Lazy(() => other.to_lookup(right_key))
-    self
-    .iter()
-    .map(left => {
-      let group = lookup.force().get(left_key(left))
-      let matches : ArrayView[R] = match group {
-        Some(items) => items[:]
-        None => []
-      }
-      (left, matches)
-    })
+    self.iter().map(left => (left, lookup.force().items(left_key(left))))
   })
 }
 
@@ -33,14 +24,11 @@ pub fn[L, R, K : Hash + Eq] Query::join(
     let source = self.iter()
     guard source.next() is Some(first) else { return Iter::empty() }
     let lookup = other.to_lookup(right_key)
-    guard !lookup.is_empty() else { return Iter::empty() }
+    guard lookup.count() > 0 else { return Iter::empty() }
     Iter::singleton(first)
     .concat(source)
     .flat_map(left => {
-      match lookup.get(left_key(left)) {
-        Some(group) => group.iter().map(right => (left, right))
-        None => Iter::empty()
-      }
+      lookup.items(left_key(left)).iter().map(right => (left, right))
     })
   })
 }
@@ -73,5 +61,5 @@ pub fn[L, R, K : Hash + Eq] Query::right_join(
 ) -> Query[(L?, R)] {
   other
   .left_join(self, left_key=right_key, right_key=left_key)
-  .select(pair => (pair.1, pair.0))
+  .select_pair((right, left) => (left, right))
 }

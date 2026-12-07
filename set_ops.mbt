@@ -39,6 +39,7 @@ pub fn[T, K : Hash + Eq] Query::intersect_by(
   key : (T) -> K,
 ) -> Query[T] {
   from_iter(() => {
+    guard self.try_get_count() != Some(0) else { return Iter::empty() }
     let remaining = keys.to_hash_set()
     guard !remaining.is_empty() else { return Iter::empty() }
     let matches = self
@@ -64,6 +65,7 @@ pub fn[T, K : Hash + Eq] Query::except_by(
   key : (T) -> K,
 ) -> Query[T] {
   from_iter(() => {
+    guard self.try_get_count() != Some(0) else { return Iter::empty() }
     let seen = keys.to_hash_set()
     self.iter().filter(item => seen.insert_and_check(key(item)))
   })

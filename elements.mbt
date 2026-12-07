@@ -39,11 +39,15 @@ pub fn[T] Query::single(self : Query[T]) -> T? raise QueryError {
 }
 
 ///|
-pub fn[T] Query::any(
-  self : Query[T],
-  predicate~ : (T) -> Bool = _ => true,
-) -> Bool {
-  self.iter().any(predicate)
+pub fn[T] Query::any(self : Query[T], predicate? : (T) -> Bool) -> Bool {
+  match predicate {
+    Some(test_item) => self.iter().any(test_item)
+    None =>
+      match self.try_get_count() {
+        Some(count) => count > 0
+        None => self.iter().next() is Some(_)
+      }
+  }
 }
 
 ///|

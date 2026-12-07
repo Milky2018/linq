@@ -42,8 +42,20 @@ pub suberror QueryError {
 type Descending[T]
 pub impl[T : Compare] Compare for Descending[T]
 
+pub struct Group[K, T] {
+  key : K
+  items : ArrayView[T]
+}
+pub fn[K, T] Group::count(Self[K, T]) -> Int32
+
+type Lookup[K, T]
+pub fn[K, T] Lookup::count(Self[K, T]) -> Int32
+pub fn[K : Hash + Eq, T] Lookup::items(Self[K, T], K) -> ArrayView[T]
+pub fn[K, T] Lookup::iter(Self[K, T]) -> Iter[Group[K, T]]
+
 type Query[T]
 pub fn[T, K : Hash + Eq, A] Query::aggregate_by(Self[T], (T) -> K, init~ : (K) -> A, (A, T) -> A) -> Self[(K, A)]
+pub fn[T, K, H : Hash + Eq, A] Query::aggregate_by_with(Self[T], (T) -> K, by~ : (K) -> H, init~ : (K) -> A, (A, T) -> A) -> Self[(K, A)]
 pub fn[T] Query::all(Self[T], (T) -> Bool) -> Bool
 pub fn[T] Query::any(Self[T], predicate? : (T) -> Bool) -> Bool
 pub fn[T] Query::append(Self[T], T) -> Self[T]
@@ -53,6 +65,7 @@ pub fn[T] Query::concat(Self[T], Self[T]) -> Self[T]
 pub fn[T : Eq] Query::contains(Self[T], T) -> Bool
 pub fn[T] Query::count(Self[T]) -> Int32
 pub fn[T, K : Hash + Eq] Query::count_by(Self[T], (T) -> K) -> Self[(K, Int32)]
+pub fn[T, K, H : Hash + Eq] Query::count_by_with(Self[T], (T) -> K, by~ : (K) -> H) -> Self[(K, Int32)]
 pub fn[T] Query::default_if_empty(Self[T], T) -> Self[T]
 pub fn[T : Hash + Eq] Query::distinct(Self[T]) -> Self[T]
 pub fn[T, K : Hash + Eq] Query::distinct_by(Self[T], (T) -> K) -> Self[T]
@@ -62,7 +75,8 @@ pub fn[T, K : Hash + Eq] Query::except_by(Self[T], Self[K], (T) -> K) -> Self[T]
 pub fn[T, U] Query::filter_map(Self[T], (T) -> U?) -> Self[U]
 pub fn[T] Query::first(Self[T]) -> T?
 pub fn[T, A] Query::fold(Self[T], init~ : A, (A, T) -> A raise?) -> A raise?
-pub fn[T, K : Hash + Eq] Query::group_by(Self[T], (T) -> K) -> Self[(K, Array[T])]
+pub fn[T, K : Hash + Eq] Query::group_by(Self[T], (T) -> K) -> Self[Group[K, T]]
+pub fn[T, K, H : Hash + Eq] Query::group_by_with(Self[T], (T) -> K, by~ : (K) -> H) -> Self[Group[K, T]]
 pub fn[L, R, K : Hash + Eq] Query::group_join(Self[L], Self[R], left_key~ : (L) -> K, right_key~ : (R) -> K) -> Self[(L, ArrayView[R])]
 pub fn[T] Query::index(Self[T]) -> Self[(Int32, T)]
 pub fn[T : Hash + Eq] Query::intersect(Self[T], Self[T]) -> Self[T]
@@ -86,6 +100,7 @@ pub fn[T] Query::reverse(Self[T]) -> Self[T]
 pub fn[L, R, K : Hash + Eq] Query::right_join(Self[L], Self[R], left_key~ : (L) -> K, right_key~ : (R) -> K) -> Self[(L?, R)]
 pub fn[T, U] Query::select(Self[T], (T) -> U) -> Self[U]
 pub fn[T, U] Query::select_many(Self[T], (T) -> Iter[U]) -> Self[U]
+pub fn[A, B, R] Query::select_pair(Self[(A, B)], (A, B) -> R) -> Self[R]
 pub fn[T : Eq] Query::sequence_equal(Self[T], Self[T]) -> Bool
 pub fn[T] Query::shuffle(Self[T]) -> Self[T]
 pub fn[T] Query::single(Self[T]) -> T? raise QueryError
@@ -99,7 +114,7 @@ pub fn[T] Query::take_while(Self[T], (T) -> Bool) -> Self[T]
 pub fn[T] Query::to_array(Self[T]) -> Array[T]
 pub fn[T : Hash + Eq] Query::to_hash_set(Self[T]) -> @hashset.HashSet[T]
 pub fn[T] Query::to_list(Self[T]) -> @list.List[T]
-pub fn[T, K : Hash + Eq] Query::to_lookup(Self[T], (T) -> K) -> Map[K, Array[T]]
+pub fn[T, K : Hash + Eq] Query::to_lookup(Self[T], (T) -> K) -> Lookup[K, T]
 pub fn[K : Hash + Eq, V] Query::to_map(Self[(K, V)]) -> Map[K, V] raise QueryError
 pub fn[T] Query::try_get_count(Self[T]) -> Int32?
 pub fn[T : Hash + Eq] Query::union(Self[T], Self[T]) -> Self[T]

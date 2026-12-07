@@ -63,11 +63,23 @@ test "where_ and select evaluate only the elements requested" {
 ///|
 test "order_by computes each key once and preserves ties" {
   let seen = []
-  let sorted = ["kiwi", "fig", "pear", "plum", "pea"].iter()
+  let visited = []
+  let words = ["kiwi", "fig", "pear", "plum", "pea"]
+  let sorted = words
+    .iter()
+    .map(word => {
+      visited.push(word)
+      word
+    })
     |> @linq.order_by(word => {
       seen.push(word)
       word.length()
     })
-  assert_eq(seen, ["kiwi", "fig", "pear", "plum", "pea"])
-  assert_eq(sorted.to_array(), ["fig", "pea", "kiwi", "pear", "plum"])
+  assert_eq(visited, [])
+  assert_eq(seen, [])
+  assert_eq(sorted.next(), Some("fig"))
+  assert_eq(visited, words)
+  assert_eq(seen, words)
+  assert_eq(sorted.to_array(), ["pea", "kiwi", "pear", "plum"])
+  assert_eq(seen, words)
 }
