@@ -1,0 +1,3 @@
+{
+  "install": "set -eo pipefail; sed -i '/case \\$- in/,/esac/d' ~/.bashrc 2>/dev/null || true; if ! command -v moon >/dev/null 2>&1 && [ ! -x \"$HOME/.moon/bin/moon\" ]; then curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash; fi; touch ~/.bashrc && (grep -qxF 'export PATH=\"$HOME/.moon/bin:$PATH\"' ~/.bashrc || echo 'export PATH=\"$HOME/.moon/bin:$PATH\"' >> ~/.bashrc); export PATH=\"$HOME/.moon/bin:$PATH\"; moon update && moon check --deny-warn"
+}
